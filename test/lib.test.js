@@ -1,0 +1,68 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { formatClock } from "../lib/time.js";
+import { monthGrid } from "../lib/calendar.js";
+import { createTimer, timerRemaining, pause, resume, reset, MODES } from "../lib/timer.js";
+
+test("formatClock: minuit et quart passe en 12 AM", () => {
+  assert.deepEqual(formatClock(new Date(2026, 10, 13, 0, 5)), {
+    hh: "12", mm: "05", ampm: "AM", dayEn: "FRIDAY", dateFr: "vendredi 13 novembre 2026",
+  });
+});
+
+test("formatClock: 23:59 donne 11 PM", () => {
+  const c = formatClock(new Date(2026, 10, 13, 23, 59));
+  assert.equal(c.hh, "11");
+  assert.equal(c.mm, "59");
+  assert.equal(c.ampm, "PM");
+});
+
+test("formatClock: midi donne 12 PM", () => {
+  const c = formatClock(new Date(2026, 10, 13, 12, 0));
+  assert.equal(c.hh, "12");
+  assert.equal(c.ampm, "PM");
+});
+
+test("monthGrid: novembre 2026 commence lundi 26 octobre, 42 cases", () => {
+  const g = monthGrid(2026, 10);
+  assert.equal(g.length, 42);
+  assert.deepEqual(g[0], { day: 26, inMonth: false, isToday: false });
+  assert.equal(g.filter((d) => d.inMonth).length, 30);
+});
+
+test("monthGrid: février 2028 bissextile a 29 jours", () => {
+  const g = monthGrid(2028, 1);
+  assert.equal(g.filter((d) => d.inMonth).length, 29);
+  assert.equal(g.length % 7, 0);
+});
+
+test("monthGrid: marque aujourd'hui", () => {
+  const g = monthGrid(2026, 10, new Date(2026, 10, 13, 9));
+  const t = g.filter((d) => d.isToday);
+  assert.equal(t.length, 1);
+  assert.equal(t[0].day, 13);
+});
+
+test("timer: arrive à zéro et ne passe pas en négatif après un saut", () => {
+  assert.equal(timerRemaining(createTimer(60000, 0), 90000), 0);
+});
+
+test("timer: la pause fige le temps restant", () => {
+  const s = pause(createTimer(60000, 0), 10000);
+  assert.equal(timerRemaining(s, 500000), 50000);
+});
+
+test("timer: resume repart du temps figé", () => {
+  const s = resume(pause(createTimer(60000, 0), 10000), 100000);
+  assert.equal(timerRemaining(s, 120000), 30000);
+});
+
+test("timer: reset remet la durée complète, en pause", () => {
+  const s = reset(createTimer(60000, 0));
+  assert.equal(timerRemaining(s, 999999), 60000);
+  assert.equal(s.running, false);
+});
+
+test("MODES en minutes", () => {
+  assert.deepEqual(MODES, { pomodoro: 25, short: 5, long: 15 });
+});
