@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cuisine</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/timer.css">
+</head>
+<body>
+<main class="timer" id="root">
+  <div class="modes" role="group" aria-label="Durée">
+    <button data-min="3" aria-pressed="false">3 min</button>
+    <button data-min="5" aria-pressed="false">5 min</button>
+    <button data-min="10" aria-pressed="true">10 min</button>
+    <button data-min="20" aria-pressed="false">20 min</button>
+  </div>
+
+  <!-- Casserole qui mijote, brins d'herbes -->
+  <svg class="art" viewBox="0 0 240 170" aria-hidden="true" fill="none" stroke="#f3f1ea" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+    <ellipse cx="120" cy="158" rx="96" ry="7" fill="#556648" stroke="none"/>
+    <path d="M26 150h188"/>
+    <path class="steam" d="M96 70c-6-8 6-12 0-20M116 66c-6-8 6-12 0-20M136 70c-6-8 6-12 0-20" stroke-width="2.4"/>
+    <path d="M64 92h112v34a20 20 0 0 1-20 20H84a20 20 0 0 1-20-20z" fill="#4f5f44"/>
+    <path d="M58 92h124" />
+    <path d="M64 102H44M176 102h20"/>
+    <path d="M88 84q32-12 64 0" />
+    <circle cx="104" cy="118" r="2" fill="#f3f1ea" stroke="none"/>
+    <circle cx="136" cy="118" r="2" fill="#f3f1ea" stroke="none"/>
+    <path d="M114 126q6 4 12 0" stroke-width="2"/>
+    <!-- herbes -->
+    <path d="M200 150v-34"/>
+    <path class="leaf" d="M200 128c-12-2-16-12-14-20c10 2 15 10 14 20z" fill="#c9d3bd"/>
+    <path class="leaf" d="M200 120c10-4 12-14 9-22c-8 3-12 12-9 22z" fill="#e3ead9"/>
+    <path d="M36 150v-26"/>
+    <path class="leaf" d="M36 132c-9-2-12-9-10-15c8 2 11 8 10 15z" fill="#c9d3bd"/>
+  </svg>
+
+  <div class="time" id="time" role="timer" aria-live="off">10:00</div>
+  <div class="label" id="label">Minuteur cuisine</div>
+  <div class="custom">
+    <label for="mins">Autre durée</label>
+    <input id="mins" type="number" min="1" max="240" inputmode="numeric" placeholder="min">
+  </div>
+  <div class="controls">
+    <button id="restart" aria-label="Recommencer"><svg viewBox="0 0 24 24"><path d="M12 5V2L7 6l5 4V7a5 5 0 1 1-5 5H5a7 7 0 1 0 7-7z"/></svg></button>
+    <button id="play" aria-label="Démarrer"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></button>
+    <button id="pause" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg></button>
+  </div>
+</main>
+<script type="module">
+import { makeController } from "./lib/timer-ui.js";
+
+const test = new URLSearchParams(location.search).has("test");
+const $ = (id) => document.getElementById(id);
+const presets = document.querySelectorAll("[data-min]");
+
+const ctl = makeController({
+  display: $("time"),
+  baseTitle: "Cuisine",
+  onState: (s) => $("root").classList.toggle("running", s.running),
+  onEnd: () => { $("label").textContent = "C'est prêt !"; },
+});
+
+function load(min) {
+  $("label").textContent = "Minuteur cuisine";
+  ctl.load(test ? 3000 : min * 60000);
+}
+
+presets.forEach((b) => {
+  b.onclick = () => {
+    presets.forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+    $("mins").value = "";
+    load(Number(b.dataset.min));
+  };
+});
+$("mins").onchange = () => {
+  const v = Math.round(Number($("mins").value));
+  if (!(v >= 1 && v <= 240)) { $("mins").value = ""; return; }
+  presets.forEach((x) => x.setAttribute("aria-pressed", "false"));
+  load(v);
+};
+$("play").onclick = () => ctl.start();
+$("pause").onclick = () => ctl.pause();
+$("restart").onclick = () => ctl.restart();
+load(10);
+</script>
+</body>
+</html>
