@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Horloge et calendrier</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/base.css">
+<style>
+  body { padding: 12px; }
+  .hero { display: grid; grid-template-columns: 1.35fr 1fr; gap: 16px; max-width: 980px; margin: 0 auto; }
+  @media (max-width: 640px) { .hero { grid-template-columns: 1fr; } }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 18px; }
+
+  .flip { display: flex; gap: 10px; justify-content: center; }
+  .tile {
+    position: relative; flex: 1; max-width: 190px; aspect-ratio: .82;
+    background: linear-gradient(var(--moss) 50%, var(--moss-deep) 50%);
+    border-radius: 16px; display: flex; align-items: center; justify-content: center;
+    font: clamp(72px, 19vw, 150px)/1 "Bebas Neue", sans-serif; color: var(--cream);
+  }
+  .tile::after { content: ""; position: absolute; inset: 50% 0 auto; height: 2px; background: var(--bg); }
+  .tile small {
+    position: absolute; bottom: 12px; font: clamp(14px, 3vw, 20px)/1 "Bebas Neue", sans-serif;
+    letter-spacing: 1px; color: var(--sage-soft);
+  }
+  .tile .l { left: 14px; } .tile .r { right: 14px; }
+  .date { text-align: center; margin-top: 14px; color: var(--sage-soft); letter-spacing: 3px; font-size: 12px; text-transform: uppercase; }
+
+  .cal { padding: 0; overflow: hidden; }
+  .cal header { background: var(--sage); color: #fff; display: flex; justify-content: space-between; align-items: center; padding: 8px 10px; font-weight: 600; }
+  .cal header button { background: none; border: 0; color: #fff; font-size: 20px; width: 32px; height: 32px; border-radius: 8px; }
+  .cal header button:hover { background: rgba(255,255,255,.12); }
+  .grid { display: grid; grid-template-columns: repeat(7, 1fr); text-align: center; padding: 10px 12px 14px; gap: 3px; font-size: 13px; }
+  .grid .h { font-weight: 600; color: var(--sage-soft); padding: 6px 0; }
+  .grid span { padding: 6px 0; border-radius: 7px; }
+  .grid .o { color: #7a7a74; }
+  .grid .t { background: var(--sage); color: #fff; font-weight: 600; }
+</style>
+</head>
+<body>
+<div class="hero">
+  <div class="card">
+    <div class="flip" aria-live="off">
+      <div class="tile"><span id="hh">--</span><small class="l" id="ampm"></small></div>
+      <div class="tile"><span id="mm">--</span><small class="r" id="day"></small></div>
+    </div>
+    <div class="date" id="date"></div>
+  </div>
+  <div class="card cal">
+    <header>
+      <button id="prev" aria-label="Mois précédent">‹</button>
+      <span id="month"></span>
+      <button id="next" aria-label="Mois suivant">›</button>
+    </header>
+    <div class="grid" id="grid"></div>
+  </div>
+</div>
+<script type="module">
+import { formatClock } from "./lib/time.js";
+import { monthGrid } from "./lib/calendar.js";
+
+const $ = (id) => document.getElementById(id);
+let shown = null;           // {y, m} affiché, null = mois courant
+let lastDay = null;
+
+function renderClock(now) {
+  const c = formatClock(now);
+  $("hh").textContent = c.hh; $("mm").textContent = c.mm;
+  $("ampm").textContent = c.ampm; $("day").textContent = c.dayEn;
+  $("date").textContent = c.dateFr;
+}
+
+function renderCalendar(now) {
+  const y = shown ? shown.y : now.getFullYear();
+  const m = shown ? shown.m : now.getMonth();
+  const label = new Date(y, m, 1).toLocaleDateString("fr-FR", { month: "long", year: "numeric" });
+  $("month").textContent = label.charAt(0).toUpperCase() + label.slice(1);
+  const head = ["L", "M", "M", "J", "V", "S", "D"].map((d) => `<span class="h">${d}</span>`).join("");
+  $("grid").innerHTML = head + monthGrid(y, m, now)
+    .map((c) => `<span class="${c.isToday ? "t" : c.inMonth ? "" : "o"}">${c.day}</span>`).join("");
+}
+
+function step(delta) {
+  const now = new Date();
+  const base = shown || { y: now.getFullYear(), m: now.getMonth() };
+  const d = new Date(base.y, base.m + delta, 1);
+  shown = { y: d.getFullYear(), m: d.getMonth() };
+  renderCalendar(now);
+}
+$("prev").onclick = () => step(-1);
+$("next").onclick = () => step(1);
+
+function tick() {
+  const now = new Date();
+  renderClock(now);
+  if (now.getDate() !== lastDay) { lastDay = now.getDate(); shown = null; renderCalendar(now); }
+}
+tick();
+setInterval(tick, 1000);
+</script>
+</body>
+</html>
