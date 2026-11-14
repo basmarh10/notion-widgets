@@ -80,3 +80,46 @@ test("fmt: arrondit à la seconde supérieure", () => {
   assert.equal(fmt(1), "00:01");
   assert.equal(fmt(0), "00:00");
 });
+
+import { catchUpLoop } from "../lib/timer.js";
+
+test("catchUpLoop: rattrape les étapes écoulées pendant une suspension", () => {
+  const M = 60000;
+  const dur = (step) => ({ pomodoro: 25, short: 5, long: 15 })[step] * M;
+  // Concentration finie à 25 min ; on se réveille à 65 min.
+  // 25→30 pause, 30→55 concentration, 55→60 pause, 60→85 concentration.
+  assert.deepEqual(catchUpLoop(0, 25 * M, 65 * M, dur), { index: 4, endAt: 85 * M });
+});
+
+test("catchUpLoop: sans retard, passe simplement à l'étape suivante", () => {
+  const dur = () => 1000;
+  assert.deepEqual(catchUpLoop(2, 5000, 5000, dur), { index: 3, endAt: 6000 });
+});
+
+import { makeController } from "../lib/timer-ui.js";
+
+function fakeController(extra = {}) {
+  globalThis.document ??= { title: "" };
+  let t = 0;
+  const ends = [];
+  const ctl = makeController({
+    display: { textContent: "" }, baseTitle: "T", now: () => t, schedule: () => 0, cancel: () => {},
+    sound: () => {}, onEnd: () => ends.push(t), ...extra,
+  });
+  return { ctl, ends, set: (v) => { t = v; } };
+}
+
+test("controller: une pause après l'échéance déclenche quand même la fin", () => {
+  const { ctl, ends, set } = fakeController();
+  ctl.load(1000); ctl.start();
+  set(2000); ctl.pause();
+  assert.deepEqual(ends, [2000]);
+});
+
+test("controller: onEnd reçoit l'heure de fin prévue", () => {
+  const got = [];
+  const { ctl, set } = fakeController({ onEnd: (endAt) => got.push(endAt) });
+  ctl.load(1000); ctl.start();
+  set(5000); ctl.tick();
+  assert.deepEqual(got, [1000]);
+});

@@ -40,9 +40,10 @@
 
   <div class="time" id="time" role="timer" aria-live="off">10:00</div>
   <div class="label" id="label">Minuteur cuisine</div>
+  <div class="sr-only" role="status" id="status"></div>
   <div class="custom">
     <label for="mins">Autre durée</label>
-    <input id="mins" type="number" min="1" max="240" inputmode="numeric" placeholder="min">
+    <input id="mins" type="number" min="1" max="240" step="1" inputmode="numeric" placeholder="min">
   </div>
   <div class="controls">
     <button id="restart" aria-label="Recommencer"><svg viewBox="0 0 24 24"><path d="M12 5V2L7 6l5 4V7a5 5 0 1 1-5 5H5a7 7 0 1 0 7-7z"/></svg></button>
@@ -51,7 +52,7 @@
   </div>
 </main>
 <script type="module">
-import { makeController } from "./lib/timer-ui.js";
+import { makeController, unlockAudio } from "./lib/timer-ui.js";
 
 const test = new URLSearchParams(location.search).has("test");
 const $ = (id) => document.getElementById(id);
@@ -61,11 +62,12 @@ const ctl = makeController({
   display: $("time"),
   baseTitle: "Cuisine",
   onState: (s) => $("root").classList.toggle("running", s.running),
-  onEnd: () => { $("label").textContent = "C'est prêt !"; },
+  onEnd: () => { $("label").textContent = "C'est prêt !"; $("status").textContent = "Minuteur terminé : c'est prêt !"; },
 });
 
+function resetLabel() { $("label").textContent = "Minuteur cuisine"; $("status").textContent = ""; }
 function load(min) {
-  $("label").textContent = "Minuteur cuisine";
+  resetLabel();
   ctl.load(test ? 3000 : min * 60000);
 }
 
@@ -77,14 +79,16 @@ presets.forEach((b) => {
   };
 });
 $("mins").onchange = () => {
-  const v = Math.round(Number($("mins").value));
-  if (!(v >= 1 && v <= 240)) { $("mins").value = ""; return; }
+  const v = Number($("mins").value);
+  if (!Number.isInteger(v) || v < 1 || v > 240) {
+    $("mins").value = ""; $("status").textContent = "Durée invalide : un nombre entier de 1 à 240 minutes."; return;
+  }
   presets.forEach((x) => x.setAttribute("aria-pressed", "false"));
   load(v);
 };
-$("play").onclick = () => ctl.start();
+$("play").onclick = () => { unlockAudio(); resetLabel(); ctl.start(); };
 $("pause").onclick = () => ctl.pause();
-$("restart").onclick = () => ctl.restart();
+$("restart").onclick = () => { resetLabel(); ctl.restart(); };
 load(10);
 </script>
 </body>

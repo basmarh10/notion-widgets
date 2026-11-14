@@ -46,6 +46,7 @@
 
   <div class="time" id="time" role="timer" aria-live="off">25:00</div>
   <div class="label" id="label">Concentration</div>
+  <div class="sr-only" role="status" id="status"></div>
   <div class="controls">
     <button id="restart" aria-label="Recommencer"><svg viewBox="0 0 24 24"><path d="M12 5V2L7 6l5 4V7a5 5 0 1 1-5 5H5a7 7 0 1 0 7-7z"/></svg></button>
     <button id="play" aria-label="Démarrer"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></button>
@@ -53,8 +54,8 @@
   </div>
 </main>
 <script type="module">
-import { MODES, loopStep } from "./lib/timer.js";
-import { makeController } from "./lib/timer-ui.js";
+import { MODES, loopStep, catchUpLoop } from "./lib/timer.js";
+import { makeController, unlockAudio } from "./lib/timer-ui.js";
 
 const test = new URLSearchParams(location.search).has("test");
 const minutes = (m) => (test ? 3000 : m * 60000);
@@ -67,19 +68,24 @@ const ctl = makeController({
   display: $("time"),
   baseTitle: "Focus",
   onState: (s) => $("root").classList.toggle("running", s.running),
-  onEnd: () => {
-    if (mode !== "loop") return;
-    loopIndex++;
-    loadStep();
-    ctl.start();
+  onEnd: (endAt) => {
+    if (mode !== "loop") { announce(`${LABELS[mode]} terminée`); return; }
+    const next = catchUpLoop(loopIndex, endAt, Date.now(), (s) => minutes(MODES[s]));
+    loopIndex = next.index;
+    const step = loopStep(loopIndex);
+    showLabel();
+    announce(`${LABELS[step]} commence`);
+    ctl.startUntil(next.endAt, minutes(MODES[step]));
   },
 });
 
-function loadStep() {
+function announce(msg) { $("status").textContent = msg; }
+function showLabel() {
   const step = mode === "loop" ? loopStep(loopIndex) : mode;
   $("label").textContent = mode === "loop" ? `${LABELS[step]} · ${Math.floor(loopIndex / 2) % 4 + 1}/4` : LABELS[step];
-  ctl.load(minutes(MODES[step]));
+  return step;
 }
+function loadStep() { ctl.load(minutes(MODES[showLabel()])); }
 
 document.querySelectorAll("[data-mode]").forEach((b) => {
   b.onclick = () => {
@@ -88,7 +94,7 @@ document.querySelectorAll("[data-mode]").forEach((b) => {
     loadStep();
   };
 });
-$("play").onclick = () => ctl.start();
+$("play").onclick = () => { unlockAudio(); ctl.start(); };
 $("pause").onclick = () => ctl.pause();
 $("restart").onclick = () => { if (mode === "loop") loopIndex = 0; loadStep(); };
 loadStep();

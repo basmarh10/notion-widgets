@@ -12,7 +12,7 @@ body { padding: 12px; }
 .modes button[aria-pressed="true"] { background: var(--moss); color: var(--cream); }
 .art { width: min(230px, 62%); height: auto; display: block; margin: 12px auto 0; }
 .time { font: clamp(56px, 16vw, 88px)/1 "Bebas Neue", sans-serif; letter-spacing: 2px; margin-top: 6px; }
-.label { font-size: 12px; letter-spacing: 3px; text-transform: uppercase; color: #eef1e8; margin-top: 2px; }
+.label { font-size: 12px; letter-spacing: 3px; text-transform: uppercase; color: #fff; margin-top: 2px; }
 .controls { display: flex; justify-content: center; gap: 14px; margin-top: 12px; }
 .controls button {
   width: 46px; height: 46px; border-radius: 50%; border: 2px solid var(--cream);
@@ -28,3 +28,5 @@ body { padding: 12px; }
 .running .art .steam, .running .art .leaf { animation: sway 3.2s ease-in-out infinite; transform-origin: 50% 100%; transform-box: fill-box; }
 @keyframes sway { 50% { transform: rotate(-4deg); } }
 @media (prefers-reduced-motion: reduce) { .running .art * { animation: none !important; } }
+
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }

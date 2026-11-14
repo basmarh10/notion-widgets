@@ -35,7 +35,7 @@
   .grid { display: grid; grid-template-columns: repeat(7, 1fr); text-align: center; padding: 10px 12px 14px; gap: 3px; font-size: 13px; }
   .grid .h { font-weight: 600; color: var(--sage-soft); padding: 6px 0; }
   .grid span { padding: 6px 0; border-radius: 7px; }
-  .grid .o { color: #7a7a74; }
+  .grid .o { color: #8f8e88; }
   .grid .t { background: var(--sage); color: #fff; font-weight: 600; }
 </style>
 </head>
@@ -63,7 +63,7 @@ import { monthGrid } from "./lib/calendar.js";
 
 const $ = (id) => document.getElementById(id);
 let shown = null;           // {y, m} affiché, null = mois courant
-let lastDay = null;
+let lastKey = null;
 
 function renderClock(now) {
   const c = formatClock(now);
@@ -79,7 +79,7 @@ function renderCalendar(now) {
   $("month").textContent = label.charAt(0).toUpperCase() + label.slice(1);
   const head = ["L", "M", "M", "J", "V", "S", "D"].map((d) => `<span class="h">${d}</span>`).join("");
   $("grid").innerHTML = head + monthGrid(y, m, now)
-    .map((c) => `<span class="${c.isToday ? "t" : c.inMonth ? "" : "o"}">${c.day}</span>`).join("");
+    .map((c) => `<span class="${c.isToday ? "t" : c.inMonth ? "" : "o"}"${c.isToday ? ' aria-current="date"' : ""}>${c.day}</span>`).join("");
 }
 
 function step(delta) {
@@ -95,7 +95,8 @@ $("next").onclick = () => step(1);
 function tick() {
   const now = new Date();
   renderClock(now);
-  if (now.getDate() !== lastDay) { lastDay = now.getDate(); shown = null; renderCalendar(now); }
+  const key = now.toDateString();
+  if (key !== lastKey) { lastKey = key; shown = null; renderCalendar(now); }
 }
 tick();
 setInterval(tick, 1000);
