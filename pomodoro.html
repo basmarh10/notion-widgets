@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Focus</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/timer.css">
+</head>
+<body>
+<main class="timer" id="root">
+  <div class="modes" role="group" aria-label="Mode">
+    <button data-mode="pomodoro" aria-pressed="true">Pomodoro</button>
+    <button data-mode="short" aria-pressed="false">Pause courte</button>
+    <button data-mode="long" aria-pressed="false">Pause longue</button>
+    <button data-mode="loop" aria-pressed="false">Boucle</button>
+  </div>
+
+  <!-- Pousse en pot devant un ordinateur portable -->
+  <svg class="art" viewBox="0 0 240 170" aria-hidden="true" fill="none" stroke="#f3f1ea" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+    <ellipse cx="120" cy="158" rx="96" ry="7" fill="#556648" stroke="none"/>
+    <path d="M26 150h188" />
+    <!-- ordinateur -->
+    <rect x="128" y="86" width="82" height="54" rx="6" fill="#4f5f44"/>
+    <path d="M118 150l10-10h82l10 10z" fill="#4f5f44"/>
+    <path class="leaf" d="M169 103c-6 6-6 14 0 20c6-6 6-14 0-20z" fill="#c9d3bd" stroke="none"/>
+    <!-- tasse -->
+    <path d="M38 124h26v16a8 8 0 0 1-8 8H46a8 8 0 0 1-8-8z" fill="#4f5f44"/>
+    <path d="M64 128c8 0 8 12 0 12"/>
+    <path class="steam" d="M46 116c-4-5 4-8 0-13M56 116c-4-5 4-8 0-13" stroke-width="2.4"/>
+    <!-- pot -->
+    <path d="M78 112h40l-6 38H84z" fill="#e7dccb" stroke="#e7dccb"/>
+    <path d="M75 108h46v8H75z" fill="#d8cab4" stroke="#d8cab4"/>
+    <circle cx="91" cy="130" r="2" fill="#66775a" stroke="none"/>
+    <circle cx="105" cy="130" r="2" fill="#66775a" stroke="none"/>
+    <path d="M94 137q4 3 8 0" stroke="#66775a" stroke-width="2"/>
+    <!-- pousse -->
+    <path d="M98 108V62"/>
+    <path class="leaf" d="M98 76c-22 2-30-12-28-26c16 0 28 10 28 26z" fill="#c9d3bd"/>
+    <path class="leaf" d="M98 66c18-4 22-20 18-32c-14 2-22 16-18 32z" fill="#e3ead9"/>
+    <!-- étincelles -->
+    <path d="M150 40v10M145 45h10M190 58v8M186 62h8" stroke-width="2.4"/>
+  </svg>
+
+  <div class="time" id="time" role="timer" aria-live="off">25:00</div>
+  <div class="label" id="label">Concentration</div>
+  <div class="controls">
+    <button id="restart" aria-label="Recommencer"><svg viewBox="0 0 24 24"><path d="M12 5V2L7 6l5 4V7a5 5 0 1 1-5 5H5a7 7 0 1 0 7-7z"/></svg></button>
+    <button id="play" aria-label="Démarrer"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></button>
+    <button id="pause" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg></button>
+  </div>
+</main>
+<script type="module">
+import { MODES, loopStep } from "./lib/timer.js";
+import { makeController } from "./lib/timer-ui.js";
+
+const test = new URLSearchParams(location.search).has("test");
+const minutes = (m) => (test ? 3000 : m * 60000);
+const LABELS = { pomodoro: "Concentration", short: "Petite pause", long: "Grande pause" };
+const $ = (id) => document.getElementById(id);
+
+let mode = "pomodoro", loopIndex = 0;
+
+const ctl = makeController({
+  display: $("time"),
+  baseTitle: "Focus",
+  onState: (s) => $("root").classList.toggle("running", s.running),
+  onEnd: () => {
+    if (mode !== "loop") return;
+    loopIndex++;
+    loadStep();
+    ctl.start();
+  },
+});
+
+function loadStep() {
+  const step = mode === "loop" ? loopStep(loopIndex) : mode;
+  $("label").textContent = mode === "loop" ? `${LABELS[step]} · ${Math.floor(loopIndex / 2) % 4 + 1}/4` : LABELS[step];
+  ctl.load(minutes(MODES[step]));
+}
+
+document.querySelectorAll("[data-mode]").forEach((b) => {
+  b.onclick = () => {
+    mode = b.dataset.mode; loopIndex = 0;
+    document.querySelectorAll("[data-mode]").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+    loadStep();
+  };
+});
+$("play").onclick = () => ctl.start();
+$("pause").onclick = () => ctl.pause();
+$("restart").onclick = () => { if (mode === "loop") loopIndex = 0; loadStep(); };
+loadStep();
+</script>
+</body>
+</html>

@@ -66,3 +66,17 @@ test("timer: reset remet la durée complète, en pause", () => {
 test("MODES en minutes", () => {
   assert.deepEqual(MODES, { pomodoro: 25, short: 5, long: 15 });
 });
+
+import { loopStep } from "../lib/timer.js";
+import { fmt } from "../lib/timer-ui.js";
+
+test("loopStep: 4 × (25 + 5) puis 15, puis recommence", () => {
+  const seq = Array.from({ length: 9 }, (_, i) => loopStep(i));
+  assert.deepEqual(seq, ["pomodoro", "short", "pomodoro", "short", "pomodoro", "short", "pomodoro", "long", "pomodoro"]);
+});
+
+test("fmt: arrondit à la seconde supérieure", () => {
+  assert.equal(fmt(25 * 60000), "25:00");
+  assert.equal(fmt(1), "00:01");
+  assert.equal(fmt(0), "00:00");
+});
