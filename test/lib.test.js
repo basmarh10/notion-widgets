@@ -123,3 +123,31 @@ test("controller: onEnd reçoit l'heure de fin prévue", () => {
   set(5000); ctl.tick();
   assert.deepEqual(got, [1000]);
 });
+
+import { countByDay, dayKey } from "../lib/tasks.js";
+import { fetchPages } from "../scripts/sync-notion.mjs";
+
+test("countByDay: compte par jour, ignore sans échéance, garde la date d'un datetime", () => {
+  const page = (start) => ({ properties: { "Échéance": { date: start ? { start } : null } } });
+  assert.deepEqual(
+    countByDay([page("2026-12-05"), page("2026-12-05T14:30:00.000+01:00"), page("2026-12-07"), page(null), {}]),
+    { "2026-12-05": 2, "2026-12-07": 1 },
+  );
+});
+
+test("dayKey: format AAAA-MM-JJ avec zéros", () => {
+  assert.equal(dayKey(2026, 0, 3), "2026-01-03");
+});
+
+test("fetchPages: pagine et ne divulgue pas le token en cas d'erreur", async () => {
+  const calls = [];
+  const ok = (body) => ({ ok: true, json: async () => body });
+  const fake = async (url, opts) => {
+    calls.push(JSON.parse(opts.body).start_cursor);
+    return calls.length === 1 ? ok({ results: [1], has_more: true, next_cursor: "c2" }) : ok({ results: [2], has_more: false });
+  };
+  assert.deepEqual(await fetchPages({ token: "t", dataSourceId: "x", fetchImpl: fake }), [1, 2]);
+  assert.deepEqual(calls, [undefined, "c2"]);
+  const bad = async () => ({ ok: false, status: 404, json: async () => ({ code: "object_not_found", message: "non partagée" }) });
+  await assert.rejects(fetchPages({ token: "SECRET", dataSourceId: "x", fetchImpl: bad }), (e) => /404 object_not_found/.test(e.message) && !e.message.includes("SECRET"));
+});

@@ -37,6 +37,9 @@
   .grid span { padding: 6px 0; border-radius: 7px; }
   .grid .o { color: #8f8e88; }
   .grid .t { background: var(--sage); color: #fff; font-weight: 600; }
+  .grid .has { position: relative; font-weight: 600; }
+  .grid .has::after { content: ""; position: absolute; left: 50%; bottom: 2px; width: 5px; height: 5px; margin-left: -2.5px; border-radius: 50%; background: var(--moss); }
+  .grid .t.has::after { background: #fff; }
 </style>
 </head>
 <body>
@@ -60,8 +63,19 @@
 <script type="module">
 import { formatClock } from "./lib/time.js";
 import { monthGrid } from "./lib/calendar.js";
+import { dayKey } from "./lib/tasks.js";
 
 const $ = (id) => document.getElementById(id);
+let taskDays = {};          // {"AAAA-MM-JJ": nombre de tâches}, synchronisé depuis Notion
+
+async function loadTasks() {
+  try {
+    const r = await fetch("data/tasks.json", { cache: "no-cache" });
+    if (!r.ok) return;
+    taskDays = (await r.json()).days || {};
+    renderCalendar(new Date());
+  } catch { /* hors ligne ou pas encore synchronisé : calendrier sans pastilles */ }
+}
 let shown = null;           // {y, m} affiché, null = mois courant
 let lastKey = null;
 
@@ -79,7 +93,12 @@ function renderCalendar(now) {
   $("month").textContent = label.charAt(0).toUpperCase() + label.slice(1);
   const head = ["L", "M", "M", "J", "V", "S", "D"].map((d) => `<span class="h">${d}</span>`).join("");
   $("grid").innerHTML = head + monthGrid(y, m, now)
-    .map((c) => `<span class="${c.isToday ? "t" : c.inMonth ? "" : "o"}"${c.isToday ? ' aria-current="date"' : ""}>${c.day}</span>`).join("");
+    .map((c) => {
+      const n = c.inMonth ? taskDays[dayKey(y, m, c.day)] || 0 : 0;
+      const cls = [c.isToday ? "t" : c.inMonth ? "" : "o", n ? "has" : ""].filter(Boolean).join(" ");
+      const label = n ? ` aria-label="${c.day}, ${n} tâche${n > 1 ? "s" : ""}" title="${n} tâche${n > 1 ? "s" : ""}"` : "";
+      return `<span class="${cls}"${c.isToday ? ' aria-current="date"' : ""}${label}>${c.day}</span>`;
+    }).join("");
 }
 
 function step(delta) {
@@ -100,6 +119,8 @@ function tick() {
 }
 tick();
 setInterval(tick, 1000);
+loadTasks();
+setInterval(loadTasks, 30 * 60 * 1000);
 </script>
 </body>
 </html>
