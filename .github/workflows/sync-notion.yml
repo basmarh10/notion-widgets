@@ -1,8 +1,8 @@
 name: Synchro Notion
 
 on:
-  schedule:
-    - cron: "0 */3 * * *"
+  # Synchro automatique désactivée : faute de jeton Notion, la synchro tourne
+  # depuis le Mac (scripts/sync-local.mjs). Lancement manuel conservé.
   workflow_dispatch:
 
 permissions:

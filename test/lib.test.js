@@ -151,3 +151,56 @@ test("fetchPages: pagine et ne divulgue pas le token en cas d'erreur", async () 
   const bad = async () => ({ ok: false, status: 404, json: async () => ({ code: "object_not_found", message: "non partagée" }) });
   await assert.rejects(fetchPages({ token: "SECRET", dataSourceId: "x", fetchImpl: bad }), (e) => /404 object_not_found/.test(e.message) && !e.message.includes("SECRET"));
 });
+
+import { countDates } from "../lib/tasks.js";
+
+test("countDates: compte par jour, ignore vide/null, garde la date d'un datetime", () => {
+  assert.deepEqual(
+    countDates(["2026-12-08", "2026-12-08T09:00:00.000+01:00", null, "", "2026-12-09"]),
+    { "2026-12-08": 2, "2026-12-09": 1 },
+  );
+  assert.deepEqual(countDates([]), {});
+});
+
+import { writeDays } from "../scripts/write-days.mjs";
+import { mkdtemp, readFile as readF } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { pathToFileURL as toURL } from "node:url";
+
+test("writeDays: écrit si absent, ne réécrit pas si les jours sont identiques", async () => {
+  const out = toURL(join(await mkdtemp(join(tmpdir(), "nw-")), "data", "tasks.json"));
+  const now = new Date("2026-12-07T12:00:00Z");
+  assert.deepEqual(await writeDays({ "2026-12-08": 1 }, { out, now }), { changed: true });
+  assert.deepEqual(JSON.parse(await readF(out, "utf8")), { updated: "2026-12-07T12:00:00.000Z", days: { "2026-12-08": 1 } });
+  assert.deepEqual(await writeDays({ "2026-12-08": 1 }, { out, now: new Date() }), { changed: false });
+  assert.equal(JSON.parse(await readF(out, "utf8")).updated, "2026-12-07T12:00:00.000Z");
+});
+
+test("writeDays: jours vides écrits sans erreur", async () => {
+  const out = toURL(join(await mkdtemp(join(tmpdir(), "nw-")), "tasks.json"));
+  assert.deepEqual(await writeDays({}, { out, now: new Date(0) }), { changed: true });
+  assert.deepEqual(JSON.parse(await readF(out, "utf8")).days, {});
+});
+
+import { parseDates } from "../lib/tasks.js";
+
+test("countDates: même résultat quel que soit l'ordre des dates", () => {
+  assert.equal(
+    JSON.stringify(countDates(["2026-12-09", "2026-12-08"])),
+    JSON.stringify(countDates(["2026-12-08", "2026-12-09"])),
+  );
+});
+
+test("parseDates: accepte un tableau de dates (ou vides), refuse le reste", () => {
+  assert.deepEqual(parseDates('["2026-12-08","2026-12-08T09:00:00.000+01:00",null,""]'),
+    ["2026-12-08", "2026-12-08T09:00:00.000+01:00", null, ""]);
+  assert.throws(() => parseDates("pas du json"));
+  assert.throws(() => parseDates("{}"), /tableau/);
+  assert.throws(() => parseDates('[{"d":"2026-12-08"}]'), /date invalide/);
+  assert.throws(() => parseDates('["Faire mon CV"]'), /date invalide/);
+});
+
+test("countDates: un datetime UTC est rattaché au jour de Paris", () => {
+  assert.deepEqual(countDates(["2026-12-07T23:30:00.000Z", "2026-07-01T22:30:00.000Z"]), { "2026-07-02": 1, "2026-12-08": 1 });
+});

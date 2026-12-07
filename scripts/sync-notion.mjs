@@ -1,10 +1,9 @@
 // Lit la base Notion « Tâches » et écrit data/tasks.json (nombre de tâches par jour).
-import { readFile, writeFile, mkdir } from "node:fs/promises";
 import { pathToFileURL } from "node:url";
 import { countByDay } from "../lib/tasks.js";
+import { writeDays } from "./write-days.mjs";
 
 const DEFAULT_DATA_SOURCE_ID = "b2b62e42-157b-4863-b051-e09451d80c11";
-const OUT = new URL("../data/tasks.json", import.meta.url);
 
 export async function fetchPages({ token, dataSourceId, fetchImpl = fetch }) {
   const pages = [];
@@ -42,12 +41,8 @@ export async function fetchPages({ token, dataSourceId, fetchImpl = fetch }) {
 
 export async function sync({ token, dataSourceId, fetchImpl, now = new Date() }) {
   const days = countByDay(await fetchPages({ token, dataSourceId, fetchImpl }));
-  let previous = null;
-  try { previous = JSON.parse(await readFile(OUT, "utf8")); } catch {}
-  if (previous && JSON.stringify(previous.days) === JSON.stringify(days)) return { changed: false, days };
-  await mkdir(new URL("./", OUT), { recursive: true });
-  await writeFile(OUT, JSON.stringify({ updated: now.toISOString(), days }, null, 2) + "\n");
-  return { changed: true, days };
+  const { changed } = await writeDays(days, { now });
+  return { changed, days };
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
