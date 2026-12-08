@@ -5,9 +5,28 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Cuisine</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@1,9..144,400;1,9..144,600&family=Inter:wght@400;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/base.css">
 <link rel="stylesheet" href="css/timer.css">
+<style>
+  /* Palette moka / crème, alignée sur meal.html et la page Meal Planner. */
+  :root {
+    --moka: #5b4638;
+    --moka-deep: #463528;
+    --latte: #c8b49c;
+    --serif: Fraunces, Georgia, serif;
+  }
+  html, body { background: transparent; }
+  .timer { background: var(--moka); border: 1px solid #6b5444; }
+  .modes button { background: var(--cream); color: var(--moka-deep); }
+  .modes button[aria-pressed="true"] { background: var(--moka-deep); color: var(--cream); box-shadow: inset 0 0 0 1px var(--latte); }
+  .time { font: italic 600 clamp(52px, 15vw, 80px)/1 var(--serif); letter-spacing: 0; font-variant-numeric: tabular-nums; }
+  .label { font: italic 400 16px var(--serif); letter-spacing: 0; text-transform: none; color: #e6d8c6; margin-top: 6px; }
+  .custom { color: #e6d8c6; }
+  .custom input { color: var(--moka-deep); }
+  .controls button:hover { background: rgba(236, 220, 196, .14); }
+  button:focus-visible { outline-color: var(--latte); }
+</style>
 </head>
 <body>
 <main class="timer" id="root">
@@ -19,21 +38,21 @@
   </div>
 
   <!-- Casserole qui mijote, brins d'herbes -->
-  <svg class="art" viewBox="0 0 240 170" aria-hidden="true" fill="none" stroke="#f3f1ea" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
-    <ellipse cx="120" cy="158" rx="96" ry="7" fill="#556648" stroke="none"/>
+  <svg class="art" viewBox="0 0 240 170" aria-hidden="true" fill="none" stroke="#ecdcc4" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+    <ellipse cx="120" cy="158" rx="96" ry="7" fill="#463528" stroke="none"/>
     <path d="M26 150h188"/>
     <path class="steam" d="M96 70c-6-8 6-12 0-20M116 66c-6-8 6-12 0-20M136 70c-6-8 6-12 0-20" stroke-width="2.4"/>
-    <path d="M64 92h112v34a20 20 0 0 1-20 20H84a20 20 0 0 1-20-20z" fill="#4f5f44"/>
+    <path d="M64 92h112v34a20 20 0 0 1-20 20H84a20 20 0 0 1-20-20z" fill="#463528"/>
     <path d="M58 92h124" />
     <path d="M64 102H44M176 102h20"/>
     <path d="M88 84q32-12 64 0" />
-    <circle cx="104" cy="118" r="2" fill="#f3f1ea" stroke="none"/>
-    <circle cx="136" cy="118" r="2" fill="#f3f1ea" stroke="none"/>
+    <circle cx="104" cy="118" r="2" fill="#ecdcc4" stroke="none"/>
+    <circle cx="136" cy="118" r="2" fill="#ecdcc4" stroke="none"/>
     <path d="M114 126q6 4 12 0" stroke-width="2"/>
     <!-- herbes -->
     <path d="M200 150v-34"/>
     <path class="leaf" d="M200 128c-12-2-16-12-14-20c10 2 15 10 14 20z" fill="#c9d3bd"/>
-    <path class="leaf" d="M200 120c10-4 12-14 9-22c-8 3-12 12-9 22z" fill="#e3ead9"/>
+    <path class="leaf" d="M200 120c10-4 12-14 9-22c-8 3-12 12-9 22z" fill="#8c9a72"/>
     <path d="M36 150v-26"/>
     <path class="leaf" d="M36 132c-9-2-12-9-10-15c8 2 11 8 10 15z" fill="#c9d3bd"/>
   </svg>
