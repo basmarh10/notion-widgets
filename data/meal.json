@@ -1,21 +1,21 @@
 {
-  "updated": "2026-12-10T03:31:17.525Z",
+  "updated": "2026-12-10T07:18:57.291Z",
   "week": {
     "start": "2026-12-10",
-    "filled": 26,
+    "filled": 28,
     "total": 28,
     "byDay": [
-      3,
       4,
       4,
-      3,
+      4,
+      4,
       4,
       4,
       4
     ]
   },
   "recipes": {
-    "total": 67,
+    "total": 69,
     "reussie": 4,
     "prochaine": 5,
     "aTester": 11
